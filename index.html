@@ -124,6 +124,15 @@
   footer{color:var(--muted);font-size:13.5px;text-align:center;margin-top:28px;line-height:1.8}
   .principle{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:14.5px}
   .principle .ic{font-size:20px;line-height:1.4}
+
+  /* now guide */
+  .nowguide{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:16px 18px;margin:16px 0;box-shadow:var(--shadow)}
+  .nowguide .nowhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .nowguide .nowlabel{font-size:12.5px;font-weight:900;letter-spacing:.08em;opacity:.85}
+  .nowguide .nowclock{font-weight:900;font-variant-numeric:tabular-nums;font-size:15px}
+  .nowguide .nowtitle{font-size:21px;font-weight:900;line-height:1.4;margin-top:4px}
+  .nowguide .nowdetail{font-size:14px;opacity:.92;margin-top:2px}
+  .nowguide .nownext{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.45);font-size:14.5px;font-weight:700}
 </style>
 </head>
 <body data-view="parent">
@@ -134,6 +143,13 @@
   <h1>東京旅行のしおり</h1>
   <p class="dates">2026年12月24日（木）〜 12月27日（日）・3泊4日</p>
   <p class="lead">宿泊：アパホテル〈品川 泉岳寺駅前〉　／　家族旅行</p>
+  <section class="nowguide" id="nowguide" aria-live="polite">
+    <div class="nowhead"><span class="nowlabel">🕐 いま何をする時間？</span><span class="nowclock" id="nowclock"></span></div>
+    <div class="nowtitle" id="nowtitle">読み込み中…</div>
+    <div class="nowdetail" id="nowdetail"></div>
+    <div class="nownext" id="nownext"></div>
+  </section>
+
 
   <!-- 概要 -->
   <section class="card" aria-label="旅行の概要">
@@ -423,6 +439,94 @@
     e.preventDefault();
     tryOpen();
   });
+})();
+</script>
+
+<script>
+(function(){
+  // 時刻は目安。行き先と時刻だけを書いてある（親用・とーいくん用共通表示）。
+  var SCHEDULE=[
+    ["2026-12-24T09:25","飛行機に乗る（青森→羽田）","10:50に羽田着。"],
+    ["2026-12-24T10:50","羽田着 → ホテルへ","アパホテル〈品川 泉岳寺駅前〉に荷物を預ける。"],
+    ["2026-12-24T12:00","銀座で昼ごはん","家族で昼食。"],
+    ["2026-12-24T14:00","銀座を出発 → 四ツ谷へ","丸ノ内線で約10分。"],
+    ["2026-12-24T14:15","四ツ谷駅（赤坂口）","『君の名は。』聖地巡礼。徒歩約10〜12分で須賀神社へ。"],
+    ["2026-12-24T14:40","須賀神社","聖地巡礼。約25分。"],
+    ["2026-12-24T15:05","須賀神社を出発 → 新橋へ","四ツ谷駅へ戻って電車で新橋へ。"],
+    ["2026-12-24T15:40","新橋からゆりかもめ","台場まで約14〜15分。"],
+    ["2026-12-24T15:55","お台場","17:35まで滞在。"],
+    ["2026-12-24T17:35","台場を出発 → 月島へ","豊洲経由で約28〜31分。"],
+    ["2026-12-24T18:05","月島に到着・合流","18:30から晩ごはん。"],
+    ["2026-12-24T18:30","もんじゃ蔵で晩ごはん","予約済み。"],
+    ["2026-12-24T20:30","ホテルへ戻る","おつかれさま。明日は自由行動の日。"],
+    ["2026-12-25T08:30","ホテルを出発 → 西新宿へ","自由行動の日。まず西新宿へ。"],
+    ["2026-12-25T09:10","西新宿","都庁前あたり。"],
+    ["2026-12-25T09:40","新宿で聖地巡礼","新宿警察署裏交差点と新宿大ガード東交差点。"],
+    ["2026-12-25T11:00","秋葉原","アニメ・ゲーム関連ショップ巡り。"],
+    ["2026-12-25T13:00","池袋へ移動・昼ごはん","昼食の場所と時間は未定。"],
+    ["2026-12-25T15:00","下北沢へ移動","新宿経由で約35〜40分。"],
+    ["2026-12-25T15:40","下北沢","16:00ごろには出発。"],
+    ["2026-12-25T16:00","下北沢を出発 → ホテルへ","約45〜55分。"],
+    ["2026-12-25T17:00","ホテル着","おつかれさま。"],
+    ["2026-12-26T10:00","自由時間","日中の行き先は未定。"],
+    ["2026-12-26T14:30","渋谷へ移動","SHIBUYA SKYへ向かう。"],
+    ["2026-12-26T15:20","SHIBUYA SKY入場（予定）","日没は16:34。屋上は風が強くて寒いので防寒を。"],
+    ["2026-12-26T17:30","SHIBUYA SKYを出て表参道へ","渋谷駅から電車で表参道駅へ。"],
+    ["2026-12-26T18:00","表参道イルミネーション","見ながら歩いて渋谷へ戻る。"],
+    ["2026-12-26T19:30","ホテル周辺で晩ごはん",""],
+    ["2026-12-27T10:00","チェックアウト・荷物預け","荷物はホテルに預ける。"],
+    ["2026-12-27T10:30","自由行動","行き先は未定。"],
+    ["2026-12-27T15:30","ホテルに戻って荷物を受け取る",""],
+    ["2026-12-27T16:30","泉岳寺から羽田へ","京急で約25〜30分。"],
+    ["2026-12-27T17:15","羽田空港","搭乗手続きとお土産。"],
+    ["2026-12-27T18:45","飛行機に乗る（羽田→青森）","20:10着。"],
+    ["2026-12-27T20:10","到着","東京旅行おつかれさま！"]
+  ].map(function(e){return {t:new Date(e[0]),title:e[1],detail:e[2]};});
+
+  function pad(n){return (n<10?"0":"")+n;}
+  function fmtTime(d){return pad(d.getHours())+":"+pad(d.getMinutes());}
+  function fmtDay(d){return (d.getMonth()+1)+"/"+d.getDate()+" "+fmtTime(d);}
+  function minsText(ms){
+    var m=Math.round(ms/60000);
+    if(m<60) return "あと"+m+"分";
+    var h=Math.floor(m/60), r=m%60;
+    if(h<24) return "あと"+h+"時間"+(r?r+"分":"");
+    var d=Math.floor(h/24);
+    return "あと"+d+"日"+(h%24? (h%24)+"時間":"");
+  }
+  function getNow(){
+    var q=new URLSearchParams(location.search).get("now");
+    if(q){ var d=new Date(q); if(!isNaN(d)) return d; }
+    return new Date();
+  }
+  function render(){
+    var now=getNow();
+    document.getElementById("nowclock").textContent=
+      (now.getMonth()+1)+"月"+now.getDate()+"日 "+fmtTime(now);
+    var cur=null,next=null;
+    for(var i=0;i<SCHEDULE.length;i++){
+      if(SCHEDULE[i].t<=now) cur=SCHEDULE[i];
+      else { next=SCHEDULE[i]; break; }
+    }
+    var title=document.getElementById("nowtitle");
+    var detail=document.getElementById("nowdetail");
+    var nxt=document.getElementById("nownext");
+    if(!cur && next){
+      title.textContent="出発前だよ";
+      detail.textContent="最初の予定は "+fmtDay(next.t)+"「"+next.title+"」。";
+      nxt.textContent="▶ 次："+fmtDay(next.t)+" "+next.title+"（"+minsText(next.t-now)+"）";
+    } else if(cur && next){
+      title.textContent="いま："+cur.title;
+      detail.textContent=cur.detail;
+      nxt.textContent="▶ 次："+fmtDay(next.t)+" "+next.title+"（"+minsText(next.t-now)+"）";
+    } else if(cur){
+      title.textContent="いま："+cur.title;
+      detail.textContent=cur.detail;
+      nxt.textContent="予定はここまで。おつかれさま！";
+    }
+  }
+  render();
+  setInterval(render,30000);
 })();
 </script>
 </body>
